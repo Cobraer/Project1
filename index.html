@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Green Thumb</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+    </style>
+</head>
+<body class="bg-green-50 text-gray-800 antialiased">
+
+    <!-- Header -->
+    <header class="bg-green-600 text-white p-4 shadow-md">
+        <div class="container mx-auto flex items-center justify-between">
+            <a href="#" class="text-2xl font-bold tracking-tight">The Green Thumb</a>
+            <nav class="flex items-center space-x-4">
+                <button id="cart-btn" class="relative p-2 rounded-full hover:bg-green-700 transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-shopping-cart"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
+                    <span id="cart-badge" class="absolute top-0 right-0 hidden inline-flex items-center justify-center px-2 py-1 text-xs font-bold leading-none text-red-100 transform translate-x-1/2 -translate-y-1/2 bg-red-600 rounded-full">0</span>
+                </button>
+                <div id="user-info" class="flex items-center space-x-2 hidden">
+                    <span id="user-email" class="text-sm font-medium"></span>
+                    <button id="logout-btn" class="bg-white text-green-600 px-3 py-1 rounded-full text-sm font-medium hover:bg-gray-100 transition">Logout</button>
+                </div>
+                <button id="login-btn" class="bg-white text-green-600 px-3 py-1 rounded-full text-sm font-medium hover:bg-gray-100 transition">Login</button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content Grid -->
+    <main class="container mx-auto px-4 py-8">
+        <div id="product-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+            <!-- Products will be rendered here dynamically -->
+        </div>
+    </main>
+
+    <!-- Cart Sidebar -->
+    <div id="cart-sidebar" class="fixed inset-y-0 right-0 w-full sm:w-96 bg-white shadow-xl z-50 transform translate-x-full transition-transform ease-in-out duration-300">
+        <div class="flex flex-col h-full">
+            <div class="p-4 flex items-center justify-between border-b border-gray-200">
+                <h2 class="text-2xl font-bold text-green-800">Your Cart</h2>
+                <button id="close-cart-btn" class="text-gray-400 hover:text-gray-600 transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x"><path d="M18 6 6 18"/><path d="M6 6 18 18"/></svg>
+                </button>
+            </div>
+            <div id="cart-items-container" class="flex-1 overflow-y-auto p-4 space-y-4">
+                <!-- Cart items will be rendered here dynamically -->
+            </div>
+            <div class="p-4 border-t border-gray-200">
+                <div class="flex justify-between font-bold text-lg text-green-800">
+                    <span>Total:</span>
+                    <span id="cart-total">$0.00</span>
+                </div>
+                <button id="checkout-btn" class="w-full bg-green-600 text-white py-3 rounded-full mt-4 font-bold text-lg hover:bg-green-700 transition" disabled>
+                    Checkout
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Login Modal -->
+    <div id="login-modal" class="fixed inset-0 bg-gray-900 bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white p-6 rounded-lg shadow-xl w-full max-w-sm relative">
+            <button id="close-login-modal" class="absolute top-2 right-2 text-gray-400 hover:text-gray-600">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x"><path d="M18 6 6 18"/><path d="M6 6 18 18"/></svg>
+            </button>
+            <h3 class="text-xl font-bold text-green-800 mb-4">Login to Your Account</h3>
+            <form id="login-form" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Email</label>
+                    <input type="email" id="login-email" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-green-500 focus:ring-green-500" required />
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Password</label>
+                    <input type="password" id="login-password" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-green-500 focus:ring-green-500" required />
+                </div>
+                <button type="submit" class="w-full bg-green-600 text-white py-2 rounded-md font-medium hover:bg-green-700 transition">Login</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Script for Supabase and application logic -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        // Supabase client setup
+        // IMPORTANT: Replace with your actual Supabase URL and anon key
+        const SUPABASE_URL = 'YOUR_SUPABASE_URL';
+        const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
+        const supabase = Supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        // DOM Elements
+        const productGrid = document.getElementById('product-grid');
+        const cartBtn = document.getElementById('cart-btn');
+        const cartSidebar = document.getElementById('cart-sidebar');
+        const closeCartBtn = document.getElementById('close-cart-btn');
+        const cartItemsContainer = document.getElementById('cart-items-container');
+        const cartTotalEl = document.getElementById('cart-total');
+        const cartBadge = document.getElementById('cart-badge');
+        const checkoutBtn = document.getElementById('checkout-btn');
+        const loginBtn = document.getElementById('login-btn');
+        const logoutBtn = document.getElementById('logout-btn');
+        const loginModal = document.getElementById('login-modal');
+        const closeLoginModalBtn = document.getElementById('close-login-modal');
+        const loginForm = document.getElementById('login-form');
+        const userInfo = document.getElementById('user-info');
+        const userEmailEl = document.getElementById('user-email');
+
+        let cartItems = JSON.parse(localStorage.getItem('e-commerce-cart') || '[]');
+
+        const dummyProducts = [
+            { id: 1, name: 'Aloe Vera Plant', description: 'A succulent known for its soothing properties.', price: 15.00, imageUrl: 'https://placehold.co/400x300/F0FDF4/1E3A1F?text=Aloe' },
+            { id: 2, name: 'Monstera Deliciosa', description: 'The Swiss cheese plant, a classic houseplant.', price: 45.00, imageUrl: 'https://placehold.co/400x300/F0FDF4/1E3A1F?text=Monstera' },
+            { id: 3, name: 'Pothos Plant', description: 'An easy-to-care-for trailing vine, perfect for beginners.', price: 20.00, imageUrl: 'https://placehold.co/400x300/F0FDF4/1E3A1F?text=Pothos' },
+            { id: 4, name: 'Snake Plant', description: 'Durable and air-purifying, a great addition to any room.', price: 30.00, imageUrl: 'https://placehold.co/400x300/F0FDF4/1E3A1F?text=Snake+Plant' },
+        ];
+
+        // --- Core Functions ---
+
+        async function fetchProducts() {
+            try {
+                const { data, error } = await supabase.from('products').select('*');
+                if (error) {
+                    console.error('Error fetching products:', error);
+                    renderProducts(dummyProducts);
+                    console.warn('Using placeholder data. Please ensure your Supabase "products" table is set up correctly.');
+                    return;
+                }
+                renderProducts(data);
+            } catch (error) {
+                console.error('Error in fetchProducts:', error);
+                renderProducts(dummyProducts);
+            }
+        }
+        
+        async function checkUser() {
+            const { data: { user } } = await supabase.auth.getUser();
+            updateUserUI(user);
+        }
+
+        function renderProducts(products) {
+            productGrid.innerHTML = '';
+            products.forEach(product => {
+                const productCard = createProductCard(product);
+                productGrid.appendChild(productCard);
+            });
+        }
+
+        function createProductCard(product) {
+            const card = document.createElement('div');
+            card.className = "bg-white rounded-lg shadow-lg overflow-hidden transition-transform transform hover:scale-105";
+            card.innerHTML = `
+                <img src="${product.imageUrl}" alt="${product.name}" class="w-full h-48 object-cover" />
+                <div class="p-4">
+                    <h3 class="font-semibold text-lg text-green-800">${product.name}</h3>
+                    <p class="text-gray-600 text-sm mt-1">${product.description}</p>
+                    <div class="flex items-center justify-between mt-4">
+                        <span class="font-bold text-xl text-green-600">$${product.price.toFixed(2)}</span>
+                        <button class="add-to-cart-btn bg-green-500 text-white px-4 py-2 rounded-full text-sm font-medium hover:bg-green-600 transition">
+                            Add to Cart
+                        </button>
+                    </div>
+                </div>
+            `;
+            card.querySelector('.add-to-cart-btn').addEventListener('click', () => addToCart(product));
+            return card;
+        }
+
+        function addToCart(product) {
+            const existingItem = cartItems.find(item => item.id === product.id);
+            if (existingItem) {
+                existingItem.quantity += 1;
+            } else {
+                cartItems.push({ ...product, quantity: 1 });
+            }
+            saveCart();
+            renderCart();
+        }
+
+        function removeFromCart(productId) {
+            cartItems = cartItems.filter(item => item.id !== productId);
+            saveCart();
+            renderCart();
+        }
+        
+        function updateQuantity(productId, newQuantity) {
+            if (newQuantity <= 0) {
+                removeFromCart(productId);
+                return;
+            }
+            const item = cartItems.find(item => item.id === productId);
+            if (item) {
+                item.quantity = newQuantity;
+                saveCart();
+                renderCart();
+            }
+        }
+
+        function renderCart() {
+            cartItemsContainer.innerHTML = '';
+            if (cartItems.length === 0) {
+                cartItemsContainer.innerHTML = '<p class="text-center text-gray-500">Your cart is empty.</p>';
+                checkoutBtn.disabled = true;
+            } else {
+                cartItems.forEach(item => {
+                    const cartItemEl = document.createElement('div');
+                    cartItemEl.className = "flex items-center space-x-4 bg-gray-50 p-3 rounded-lg";
+                    cartItemEl.innerHTML = `
+                        <img src="${item.imageUrl}" alt="${item.name}" class="w-16 h-16 object-cover rounded-md" />
+                        <div class="flex-1">
+                            <h4 class="font-semibold text-gray-800">${item.name}</h4>
+                            <p class="text-sm text-gray-600">$${item.price.toFixed(2)}</p>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <button class="update-qty-minus p-1 rounded-full bg-gray-200 hover:bg-gray-300">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-minus"><path d="M5 12h14"/></svg>
+                            </button>
+                            <span class="font-medium">${item.quantity}</span>
+                            <button class="update-qty-plus p-1 rounded-full bg-gray-200 hover:bg-gray-300">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                            </button>
+                        </div>
+                        <button class="remove-from-cart-btn text-red-500 hover:text-red-700 transition">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x"><path d="M18 6 6 18"/><path d="M6 6 18 18"/></svg>
+                        </button>
+                    `;
+                    cartItemEl.querySelector('.remove-from-cart-btn').addEventListener('click', () => removeFromCart(item.id));
+                    cartItemEl.querySelector('.update-qty-plus').addEventListener('click', () => updateQuantity(item.id, item.quantity + 1));
+                    cartItemEl.querySelector('.update-qty-minus').addEventListener('click', () => updateQuantity(item.id, item.quantity - 1));
+                    cartItemsContainer.appendChild(cartItemEl);
+                });
+                checkoutBtn.disabled = false;
+            }
+            updateCartTotal();
+            updateCartBadge();
+        }
+
+        function updateCartTotal() {
+            const total = cartItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+            cartTotalEl.textContent = `$${total.toFixed(2)}`;
+        }
+
+        function updateCartBadge() {
+            const itemCount = cartItems.reduce((total, item) => total + item.quantity, 0);
+            if (itemCount > 0) {
+                cartBadge.textContent = itemCount;
+                cartBadge.classList.remove('hidden');
+            } else {
+                cartBadge.classList.add('hidden');
+            }
+        }
+
+        function saveCart() {
+            localStorage.setItem('e-commerce-cart', JSON.stringify(cartItems));
+        }
+
+        function toggleCartSidebar() {
+            cartSidebar.classList.toggle('translate-x-full');
+        }
+
+        function updateUserUI(user) {
+            if (user) {
+                userEmailEl.textContent = user.email;
+                userInfo.classList.remove('hidden');
+                loginBtn.classList.add('hidden');
+            } else {
+                userInfo.classList.add('hidden');
+                loginBtn.classList.remove('hidden');
+            }
+        }
+        
+        async function handleLogin(e) {
+            e.preventDefault();
+            const email = e.target['login-email'].value;
+            const password = e.target['login-password'].value;
+            try {
+                const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+                if (error) throw error;
+                updateUserUI(data.user);
+                loginModal.classList.add('hidden');
+            } catch (error) {
+                // Using a custom message box instead of alert()
+                const messageBox = document.createElement('div');
+                messageBox.className = "fixed inset-0 bg-gray-900 bg-opacity-50 flex items-center justify-center z-50";
+                messageBox.innerHTML = `
+                    <div class="bg-white p-6 rounded-lg shadow-xl w-full max-w-sm relative">
+                        <p class="text-center text-red-500 font-medium mb-4">Login failed. Please check your email and password.</p>
+                        <button class="w-full bg-green-600 text-white py-2 rounded-md font-medium hover:bg-green-700 transition" onclick="this.parentNode.parentNode.remove()">OK</button>
+                    </div>
+                `;
+                document.body.appendChild(messageBox);
+            }
+        }
+
+        async function handleLogout() {
+            await supabase.auth.signOut();
+            updateUserUI(null);
+        }
+
+        function handleCheckout() {
+            const messageBox = document.createElement('div');
+            messageBox.className = "fixed inset-0 bg-gray-900 bg-opacity-50 flex items-center justify-center z-50";
+            messageBox.innerHTML = `
+                <div class="bg-white p-6 rounded-lg shadow-xl w-full max-w-sm relative">
+                    <p class="text-center text-lg font-bold text-green-800 mb-2">Checkout Complete!</p>
+                    <p class="text-center text-gray-600 mb-4">Your order has been placed for a total of $${cartTotalEl.textContent.slice(1)}.</p>
+                    <button class="w-full bg-green-600 text-white py-2 rounded-md font-medium hover:bg-green-700 transition" onclick="this.parentNode.parentNode.remove()">OK</button>
+                </div>
+            `;
+            document.body.appendChild(messageBox);
+            cartItems = [];
+            saveCart();
+            renderCart();
+            toggleCartSidebar();
+        }
+
+        // --- Event Listeners and Initial Load ---
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            fetchProducts();
+            checkUser();
+            renderCart();
+        });
+
+        cartBtn.addEventListener('click', toggleCartSidebar);
+        closeCartBtn.addEventListener('click', toggleCartSidebar);
+        loginBtn.addEventListener('click', () => loginModal.classList.remove('hidden'));
+        closeLoginModalBtn.addEventListener('click', () => loginModal.classList.add('hidden'));
+        logoutBtn.addEventListener('click', handleLogout);
+        loginForm.addEventListener('submit', handleLogin);
+        checkoutBtn.addEventListener('click', handleCheckout);
+
+    </script>
+</body>
+</html>
